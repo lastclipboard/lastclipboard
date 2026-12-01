@@ -23,7 +23,7 @@ final class PopupModel: ObservableObject {
 struct VisualEffect: NSViewRepresentable {
     func makeNSView(context: Context) -> NSVisualEffectView {
         let v = NSVisualEffectView()
-        v.material = .popover
+        v.material = .menu
         v.blendingMode = .behindWindow
         v.state = .active
         return v
@@ -31,8 +31,23 @@ struct VisualEffect: NSViewRepresentable {
     func updateNSView(_ nsView: NSVisualEffectView, context: Context) {}
 }
 
+/// A small rounded "key" label, used for shortcut hints.
+struct KeyCap: View {
+    let text: String
+    var onAccent = false
+
+    var body: some View {
+        Text(text)
+            .font(.system(size: 10.5, weight: .medium, design: .rounded))
+            .padding(.horizontal, 5)
+            .padding(.vertical, 2)
+            .foregroundStyle(.secondary)
+            .background(Color.primary.opacity(onAccent ? 0.12 : 0.07), in: RoundedRectangle(cornerRadius: 5))
+    }
+}
+
 struct PopupView: View {
-    static let size = CGSize(width: 420, height: 460)
+    static let size = CGSize(width: 440, height: 500)
 
     @ObservedObject var model: PopupModel
     @ObservedObject var store: HistoryStore
@@ -41,31 +56,35 @@ struct PopupView: View {
 
     var body: some View {
         let results = model.results
+        let hasPinned = results.contains { $0.pinned }
         VStack(spacing: 0) {
-            HStack(spacing: 8) {
-                Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+            HStack(spacing: 10) {
+                Image(systemName: "magnifyingglass")
+                    .font(.system(size: 16, weight: .medium))
+                    .foregroundStyle(.secondary)
                 TextField("Search clipboard history", text: $model.query)
                     .textFieldStyle(.plain)
-                    .font(.system(size: 15))
+                    .font(.system(size: 17))
                     .focused($searchFocused)
                 if settings.paused {
                     Text("Paused")
                         .font(.caption).bold()
-                        .padding(.horizontal, 6).padding(.vertical, 2)
+                        .padding(.horizontal, 7).padding(.vertical, 3)
                         .background(Color.orange.opacity(0.25), in: Capsule())
                 }
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 11)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 14)
 
-            Divider()
+            Divider().opacity(0.6)
 
             if results.isEmpty {
-                VStack(spacing: 6) {
+                VStack(spacing: 8) {
                     Spacer()
                     Image(systemName: store.items.isEmpty ? "clipboard" : "magnifyingglass")
-                        .font(.system(size: 28)).foregroundStyle(.tertiary)
+                        .font(.system(size: 30, weight: .light)).foregroundStyle(.tertiary)
                     Text(store.items.isEmpty ? "Nothing copied yet" : "No matches")
+                        .font(.system(size: 14, weight: .medium))
                         .foregroundStyle(.secondary)
                     if store.items.isEmpty {
                         Text("Copy something with ⌘C and it will show up here.")
@@ -77,15 +96,18 @@ struct PopupView: View {
             } else {
                 ScrollViewReader { proxy in
                     ScrollView {
-                        LazyVStack(spacing: 1) {
+                        LazyVStack(alignment: .leading, spacing: 2) {
                             ForEach(Array(results.enumerated()), id: \.element.id) { index, item in
+                                if hasPinned, index == 0 || results[index - 1].pinned != item.pinned {
+                                    sectionTitle(item.pinned ? "Pinned" : "Recent")
+                                }
                                 RowView(item: item, index: index, selected: index == model.selection,
                                         imageURL: store.imageURL(for: item))
                                     .id(item.id)
                                     .onTapGesture { model.onChoose(item, false) }
                             }
                         }
-                        .padding(6)
+                        .padding(8)
                     }
                     .onChange(of: model.selection) { _, new in
                         let list = model.results
@@ -97,19 +119,21 @@ struct PopupView: View {
                 }
             }
 
-            Divider()
+            Divider().opacity(0.6)
 
-            HStack(spacing: 14) {
+            HStack(spacing: 12) {
                 hint("↩", "Paste")
                 hint("⌥↩", "Plain text")
                 hint("⌘P", "Pin")
                 hint("⌘⌫", "Delete")
                 Spacer()
-                Text("\(store.items.count) saved").foregroundStyle(.tertiary)
+                Text(store.items.count == 1 ? "1 item" : "\(store.items.count) items")
+                    .foregroundStyle(.tertiary)
             }
             .font(.system(size: 11))
-            .padding(.horizontal, 12)
-            .padding(.vertical, 7)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 9)
+            .background(Color.primary.opacity(0.03))
         }
         .frame(width: Self.size.width, height: Self.size.height)
         .background(VisualEffect())
@@ -117,10 +141,20 @@ struct PopupView: View {
         .onChange(of: model.focusToken) { _, _ in searchFocused = true }
     }
 
+    private func sectionTitle(_ text: String) -> some View {
+        Text(text.uppercased())
+            .font(.system(size: 10, weight: .semibold))
+            .kerning(0.6)
+            .foregroundStyle(.tertiary)
+            .padding(.horizontal, 10)
+            .padding(.top, 6)
+            .padding(.bottom, 2)
+    }
+
     private func hint(_ key: String, _ label: String) -> some View {
-        HStack(spacing: 4) {
-            Text(key).foregroundStyle(.secondary)
-            Text(label).foregroundStyle(.tertiary)
+        HStack(spacing: 5) {
+            KeyCap(text: key)
+            Text(label).foregroundStyle(.secondary)
         }
     }
 }
@@ -130,6 +164,7 @@ struct RowView: View {
     let index: Int
     let selected: Bool
     let imageURL: URL?
+    @State private var hovered = false
 
     private static let relative: RelativeDateTimeFormatter = {
         let f = RelativeDateTimeFormatter()
@@ -138,34 +173,40 @@ struct RowView: View {
     }()
 
     var body: some View {
-        HStack(spacing: 10) {
-            icon.frame(width: 30, height: 30)
+        HStack(spacing: 11) {
+            icon.frame(width: 34, height: 34)
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.title)
-                    .font(.system(size: 13))
-                    .lineLimit(2)
+                    .font(.system(size: 13.5, weight: selected ? .medium : .regular))
+                    .lineLimit(1)
                     .truncationMode(.tail)
                 Text(subtitle)
-                    .font(.system(size: 10.5))
-                    .opacity(0.6)
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
             Spacer(minLength: 6)
             if item.pinned {
-                Image(systemName: "pin.fill").font(.system(size: 10)).opacity(0.7)
+                Image(systemName: "pin.fill")
+                    .font(.system(size: 10))
+                    .foregroundStyle(.orange)
+                    .rotationEffect(.degrees(45))
             }
             if index < 9 {
-                Text("⌘\(index + 1)")
-                    .font(.system(size: 11, design: .monospaced))
-                    .opacity(0.55)
+                KeyCap(text: "⌘\(index + 1)", onAccent: selected)
             }
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 6)
+        .padding(.horizontal, 9)
+        .padding(.vertical, 7)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .foregroundStyle(selected ? Color.white : Color.primary)
-        .background(selected ? Color.accentColor : Color.clear, in: RoundedRectangle(cornerRadius: 7))
+        .background(background, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         .contentShape(Rectangle())
+        .onHover { hovered = $0 }
+    }
+
+    private var background: Color {
+        if selected { return Color.accentColor.opacity(0.22) }
+        return hovered ? Color.primary.opacity(0.05) : Color.clear
     }
 
     private var subtitle: String {
@@ -182,23 +223,25 @@ struct RowView: View {
                 Image(nsImage: img)
                     .resizable()
                     .aspectRatio(contentMode: .fill)
-                    .frame(width: 30, height: 30)
-                    .clipShape(RoundedRectangle(cornerRadius: 5))
+                    .frame(width: 34, height: 34)
+                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
             } else {
-                symbol("photo")
+                symbol("photo", .purple)
             }
         case .file:
-            symbol("doc")
+            symbol("doc.fill", .orange)
         case .text:
-            symbol(item.isLink ? "link" : "text.alignleft")
+            if item.isLink { symbol("link", .blue) } else { symbol("text.alignleft", .gray) }
         }
     }
 
-    private func symbol(_ name: String) -> some View {
+    /// A soft coloured tile with the icon for this kind of item.
+    private func symbol(_ name: String, _ tint: Color) -> some View {
         Image(systemName: name)
-            .font(.system(size: 14))
-            .frame(width: 30, height: 30)
-            .background(Color.primary.opacity(selected ? 0.18 : 0.07), in: RoundedRectangle(cornerRadius: 6))
+            .font(.system(size: 14, weight: .medium))
+            .foregroundStyle(tint)
+            .frame(width: 34, height: 34)
+            .background(tint.opacity(0.16), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 }
 
