@@ -64,6 +64,11 @@ Remove the old LastClipboard entry in the Accessibility list and add the new bui
 | `SettingsView.swift` | Settings window, shortcut recorder, welcome window |
 | `Settings.swift`, `Models.swift` | Saved settings and the item model |
 
+## Author
+
+Made by [Amrita Chandra Das](https://github.com/amritadasbijoy) at [VideoCutStudio](https://videocutstudio.com).
+I edit eLearning and screencast videos, and build Mac apps, web tools and Telegram bots.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
