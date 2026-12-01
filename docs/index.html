@@ -63,6 +63,7 @@ table { width: 100%; border-collapse: collapse; background: var(--card); border:
 td { padding: 11px 16px; border-top: 1px solid var(--line); font-size: 15px; }
 tr:first-child td { border-top: 0; }
 td:first-child { width: 130px; white-space: nowrap; }
+pre.cmd { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; margin: 8px 0 0; max-width: 46em; overflow-x: auto; font: 14px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; }
 kbd.k { background: var(--key); border-radius: 6px; padding: 3px 8px; font: 14px ui-monospace, SFMono-Regular, Menlo, monospace; }
 
 ol.steps { padding-left: 22px; margin: 0; max-width: 44em; }
@@ -141,6 +142,10 @@ footer { padding: 32px 0 56px; border-top: 1px solid var(--line); color: var(--m
     <li>Open the app. macOS blocks the first launch. Go to <b>System Settings → Privacy &amp; Security</b>, scroll down, and click <b>Open Anyway</b>. You do this once.</li>
     <li>To paste straight into your app, allow LastClipboard under <b>Privacy &amp; Security → Accessibility</b>. Without it the item is copied and you press ⌘V.</li>
   </ol>
+  <p style="margin: 24px 0 0">Or install with <a href="https://github.com/lastclipboard/homebrew-tap">Homebrew</a>. You still click <b>Open Anyway</b> on first launch.</p>
+  <pre class="cmd">brew tap lastclipboard/tap
+brew trust --cask lastclipboard/tap/lastclipboard
+brew install --cask lastclipboard/tap/lastclipboard</pre>
   <p class="note">Why the extra step? Apple charges developers a yearly fee to remove that warning. LastClipboard is free and makes no money, so it skips the fee. You can read every line of the code on GitHub.</p>
 </section>
 

@@ -10,7 +10,7 @@ cask "lastclipboard" do
   desc "Clipboard history in the menu bar"
   homepage "https://lastclipboard.github.io/lastclipboard/"
 
-  depends_on macos: ">= :sonoma"
+  depends_on macos: :sonoma
 
   app "LastClipboard.app"
 

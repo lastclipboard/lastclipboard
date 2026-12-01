@@ -30,6 +30,17 @@ A small, free clipboard history app for macOS. The last clipboard app you'll eve
 3. To let LastClipboard paste straight into your app, allow it under
    **System Settings → Privacy & Security → Accessibility**. Without this it still works: the item is copied and you press ⌘V.
 
+### With Homebrew
+
+```bash
+brew tap lastclipboard/tap
+brew trust --cask lastclipboard/tap/lastclipboard
+brew install --cask lastclipboard/tap/lastclipboard
+```
+
+Newer Homebrew versions need the `brew trust` line for third-party taps. On older versions, skip it.
+You still need the **Open Anyway** step on first launch.
+
 ## Privacy
 
 - History is saved only in `~/Library/Application Support/LastClipboard/`, readable only by your user.
