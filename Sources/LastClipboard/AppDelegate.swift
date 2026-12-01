@@ -130,11 +130,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func showAbout() {
         NSApp.activate(ignoringOtherApps: true)
-        NSApp.orderFrontStandardAboutPanel(options: [
-            .credits: NSAttributedString(
-                string: "Free and open source.\nYour clipboard history never leaves this Mac.",
-                attributes: [.font: NSFont.systemFont(ofSize: 11), .foregroundColor: NSColor.secondaryLabelColor]),
-        ])
+        let center = NSMutableParagraphStyle()
+        center.alignment = .center
+        let base: [NSAttributedString.Key: Any] = [
+            .font: NSFont.systemFont(ofSize: 11), .foregroundColor: NSColor.secondaryLabelColor, .paragraphStyle: center,
+        ]
+        let credits = NSMutableAttributedString()
+        func add(_ text: String, link: String? = nil) {
+            var attrs = base
+            if let link, let url = URL(string: link) { attrs[.link] = url }
+            credits.append(NSAttributedString(string: text, attributes: attrs))
+        }
+        add("Free and open source.\nYour clipboard history never leaves this Mac.\n\nDeveloped by ")
+        add("Amrita Chandra Das", link: "https://amrita.bd")
+        add("\nVideo editing, Mac apps,\nweb tools and Telegram bots\n")
+        add("amrita.bd", link: "https://amrita.bd")
+        add("  ·  ")
+        add("videocutstudio.com", link: "https://videocutstudio.com")
+        add("  ·  ")
+        add("GitHub", link: "https://github.com/lastclipboard/lastclipboard")
+        NSApp.orderFrontStandardAboutPanel(options: [.credits: credits])
     }
 
     // MARK: Windows
