@@ -2,8 +2,8 @@
 # Users install with:  brew install --cask lastclipboard/tap/lastclipboard
 # Update version and sha256 for every release (shasum -a 256 build/LastClipboard.dmg).
 cask "lastclipboard" do
-  version "1.1.3"
-  sha256 "3c5dcfa41f63653fe891b0e2f6282a0560bc93d3a5a982fd19affe622d12c710"
+  version "1.1.4"
+  sha256 "ff596c66d41220f1eda262d28cf0ccc42e8b9ca38dbf6b0ad37fa3e633521ecc"
 
   url "https://github.com/lastclipboard/lastclipboard/releases/download/v#{version}/LastClipboard.dmg"
   name "LastClipboard"

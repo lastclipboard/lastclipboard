@@ -71,6 +71,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         let menu = NSMenu()
         menu.delegate = self
+        menu.autoenablesItems = false
         statusItem.menu = menu
         updateStatusIcon()
     }
@@ -84,24 +85,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
-        let open = menu.addItem(withTitle: "Open Clipboard History", action: #selector(openPopup), keyEquivalent: "")
-        open.target = self
-        let hint = NSMenuItem(title: "Shortcut: \(settings.hotKeyLabel)", action: nil, keyEquivalent: "")
-        hint.isEnabled = false
-        menu.addItem(hint)
+
+        // Header: app icon, name and current status.
+        let header = NSMenuItem()
+        let host = NSHostingView(rootView: MenuHeaderView(count: store.items.count, paused: settings.paused))
+        host.frame.size = host.fittingSize
+        header.view = host
+        menu.addItem(header)
         menu.addItem(.separator())
-        let pause = menu.addItem(withTitle: settings.paused ? "Resume Saving Copies" : "Pause Saving Copies",
-                                 action: #selector(togglePause), keyEquivalent: "")
-        pause.target = self
-        let clear = menu.addItem(withTitle: "Clear History…", action: #selector(clearHistory), keyEquivalent: "")
-        clear.target = self
+
+        let open = item(menu, "Open Clipboard History", "clipboard", #selector(openPopup))
+        open.badge = NSMenuItemBadge(string: settings.hotKeyLabel)
+        item(menu, settings.paused ? "Resume Saving Copies" : "Pause Saving Copies",
+             settings.paused ? "play.circle" : "pause.circle", #selector(togglePause))
+        let clear = item(menu, "Clear History…", "trash", #selector(clearHistory))
+        clear.isEnabled = !store.items.isEmpty
         menu.addItem(.separator())
-        let prefs = menu.addItem(withTitle: "Settings…", action: #selector(openSettings), keyEquivalent: ",")
-        prefs.target = self
-        let about = menu.addItem(withTitle: "About LastClipboard", action: #selector(showAbout), keyEquivalent: "")
-        about.target = self
+        item(menu, "Settings…", "gearshape", #selector(openSettings), key: ",")
+        item(menu, "About LastClipboard", "info.circle", #selector(showAbout))
         menu.addItem(.separator())
-        menu.addItem(withTitle: "Quit LastClipboard", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        let quit = item(menu, "Quit LastClipboard", "power", #selector(NSApplication.terminate(_:)), key: "q")
+        quit.target = nil
+    }
+
+    /// Adds a menu item with an SF Symbol icon.
+    @discardableResult
+    private func item(_ menu: NSMenu, _ title: String, _ symbol: String, _ action: Selector, key: String = "") -> NSMenuItem {
+        let item = menu.addItem(withTitle: title, action: action, keyEquivalent: key)
+        item.target = self
+        item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+        return item
     }
 
     @objc private func openPopup() {
@@ -120,7 +133,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         alert.informativeText = "This removes saved items from this Mac. It cannot be undone."
         alert.addButton(withTitle: "Clear, Keep Pinned")
         alert.addButton(withTitle: "Cancel")
-        alert.addButton(withTitle: "Clear Everything")
+        alert.addButton(withTitle: "Clear Everything").hasDestructiveAction = true
         NSApp.activate(ignoringOtherApps: true)
         switch alert.runModal() {
         case .alertFirstButtonReturn: store.clear(keepPinned: true)

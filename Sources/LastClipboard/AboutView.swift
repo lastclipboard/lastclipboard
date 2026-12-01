@@ -74,3 +74,33 @@ struct AboutView: View {
         .buttonStyle(.plain)
     }
 }
+
+/// The top of the menu bar menu: app icon, name and what the app is doing now.
+struct MenuHeaderView: View {
+    let count: Int
+    let paused: Bool
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(nsImage: NSApp.applicationIconImage)
+                .resizable().frame(width: 34, height: 34)
+            VStack(alignment: .leading, spacing: 1) {
+                Text("LastClipboard").font(.system(size: 13, weight: .semibold))
+                HStack(spacing: 5) {
+                    Circle().fill(paused ? Color.orange : Color.green).frame(width: 6, height: 6)
+                    Text(status).font(.system(size: 11)).foregroundStyle(.secondary)
+                }
+            }
+            Spacer(minLength: 24)
+        }
+        .padding(.horizontal, 12)
+        .padding(.top, 5)
+        .padding(.bottom, 6)
+        .frame(minWidth: 250, alignment: .leading)
+    }
+
+    private var status: String {
+        let items = count == 1 ? "1 item" : "\(count) items"
+        return paused ? "Paused · \(items)" : "Saving copies · \(items)"
+    }
+}
