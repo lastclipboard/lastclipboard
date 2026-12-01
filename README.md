@@ -66,7 +66,7 @@ Remove the old LastClipboard entry in the Accessibility list and add the new bui
 
 ## Author
 
-Made by [Amrita Chandra Das](https://github.com/amritadasbijoy) at [VideoCutStudio](https://videocutstudio.com).
+Made by [Amrita Chandra Das](https://amrita.bd) ([GitHub](https://github.com/amritadasbijoy)) at [VideoCutStudio](https://videocutstudio.com).
 I edit eLearning and screencast videos, and build Mac apps, web tools and Telegram bots.
 
 ## License
