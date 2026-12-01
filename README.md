@@ -6,7 +6,7 @@ A small, free clipboard history app for macOS. The last clipboard app you'll eve
 - Remembers text, links, images and files you copy.
 - Press **⇧⌘V** to open your history. Type to search. Press **↩** to paste.
 - Your history never leaves your Mac. Passwords from password managers are skipped.
-- About 2 MB. Needs macOS 14 or later (Apple silicon and Intel).
+- Download under 1 MB. Needs macOS 14 or later (Apple silicon and Intel).
 
 ## Keys
 

@@ -35,7 +35,7 @@ A small, free clipboard history app for the Mac menu bar.
 - Pin items you use often. Pinned items are never removed.
 - Private: history stays on your Mac, passwords from password managers are skipped,
   and the app makes no network connections.
-- Under 2 MB. macOS 14 or later, Apple silicon and Intel.
+- Download under 1 MB. macOS 14 or later, Apple silicon and Intel.
 
 **Install**
 
