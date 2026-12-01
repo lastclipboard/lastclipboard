@@ -24,7 +24,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         watcher.start()
 
         let args = CommandLine.arguments
-        if !settings.didWelcome && !args.contains("--no-welcome") { showWelcome() }
+        if (!settings.didWelcome && !args.contains("--no-welcome")) || args.contains("--show-welcome") { showWelcome() }
         // Used when testing the app from the command line.
         if args.contains("--show-popup") { DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { self.popup.show() } }
         if args.contains("--show-settings") { DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { self.openSettings() } }

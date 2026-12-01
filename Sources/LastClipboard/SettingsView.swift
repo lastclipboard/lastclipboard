@@ -261,60 +261,97 @@ struct WelcomeView: View {
     private let refresh = Timer.publish(every: 1.5, on: .main, in: .common).autoconnect()
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            HStack(spacing: 14) {
-                Image(nsImage: NSApp.applicationIconImage)
-                    .resizable().frame(width: 64, height: 64)
+        VStack(spacing: 0) {
+            Image(nsImage: NSApp.applicationIconImage)
+                .resizable().frame(width: 88, height: 88)
+                .padding(.top, 4)
+            Text("Welcome to LastClipboard")
+                .font(.system(size: 24, weight: .bold))
+                .padding(.top, 10)
+            Text("Everything you copy, ready to paste again.")
+                .font(.system(size: 13))
+                .foregroundStyle(.secondary)
+                .padding(.top, 3)
+
+            VStack(alignment: .leading, spacing: 16) {
+                step("doc.on.doc.fill", .blue, "Copy as usual",
+                     "LastClipboard sits in the menu bar and remembers what you copy.")
+                step("keyboard.fill", .purple, "Press \(settings.hotKeyLabel)",
+                     "Your history opens. Type to search, use ↑ ↓, press ↩ to paste.")
+                step("lock.shield.fill", .green, "Private by design",
+                     "History stays on this Mac. Passwords from password managers are skipped.")
+            }
+            .padding(.top, 24)
+
+            HStack(spacing: 12) {
+                tile("arrow.down.doc.fill", .orange)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Welcome to LastClipboard").font(.title2).bold()
-                    Text("Everything you copy, ready to paste again.").foregroundStyle(.secondary)
+                    Text("Paste straight into your app").font(.system(size: 13, weight: .semibold))
+                    Text("Needs the Accessibility permission. Without it, you press ⌘V yourself.")
+                        .font(.system(size: 11)).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 8)
+                if pasteAllowed {
+                    Label("Allowed", systemImage: "checkmark.circle.fill")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(.green)
+                } else {
+                    Button("Allow…") { Paster.requestPermission() }
                 }
             }
+            .padding(12)
+            .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.primary.opacity(0.06)))
+            .padding(.top, 22)
 
-            step("1", "Copy as usual", "LastClipboard sits in the menu bar and remembers what you copy.")
-            step("2", "Press \(settings.hotKeyLabel)", "Your history opens. Type to search, use ↑ ↓, press ↩ to paste.")
-            step("3", "Private by design", "History stays on this Mac. Passwords from password managers are skipped.")
-
-            GroupBox {
-                HStack {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Paste straight into your app").bold()
-                        Text("Needs the Accessibility permission. Without it, items are copied and you press ⌘V.")
-                            .font(.caption).foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    Spacer()
-                    if pasteAllowed {
-                        Label("Allowed", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
-                    } else {
-                        Button("Allow…") { Paster.requestPermission() }
-                    }
-                }
-                .padding(4)
+            Button { onDone() } label: {
+                Text("Start Using LastClipboard")
+                    .font(.system(size: 14, weight: .semibold))
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 5)
             }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+            .keyboardShortcut(.defaultAction)
+            .padding(.top, 20)
 
-            HStack {
-                Spacer()
-                Button("Start Using LastClipboard") { onDone() }
-                    .keyboardShortcut(.defaultAction)
-                    .controlSize(.large)
+            HStack(spacing: 5) {
+                Text("Made by")
+                Link("Amrita Chandra Das", destination: URL(string: "https://amrita.bd")!)
+                Text("·")
+                Link("VideoCutStudio", destination: URL(string: "https://videocutstudio.com")!)
             }
+            .font(.system(size: 11))
+            .foregroundStyle(.secondary)
+            .padding(.top, 12)
         }
-        .padding(24)
-        .frame(width: 480)
+        .padding(.horizontal, 32)
+        .padding(.top, 20)
+        .padding(.bottom, 18)
+        .frame(width: 460)
+        .background(VisualEffect().ignoresSafeArea())
         .onReceive(refresh) { _ in pasteAllowed = Paster.isAllowed }
     }
 
-    private func step(_ number: String, _ title: String, _ text: String) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            Text(number)
-                .font(.system(size: 13, weight: .bold))
-                .frame(width: 24, height: 24)
-                .background(Color.accentColor.opacity(0.18), in: Circle())
+    /// A coloured icon tile, like the rows in Settings.
+    private func tile(_ symbol: String, _ tint: Color) -> some View {
+        Image(systemName: symbol)
+            .font(.system(size: 16, weight: .semibold))
+            .foregroundStyle(.white)
+            .frame(width: 36, height: 36)
+            .background(tint.gradient, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+    }
+
+    private func step(_ symbol: String, _ tint: Color, _ title: String, _ text: String) -> some View {
+        HStack(alignment: .top, spacing: 14) {
+            tile(symbol, tint)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).bold()
-                Text(text).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Text(title).font(.system(size: 14, weight: .semibold))
+                Text(text).font(.system(size: 12.5)).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
+            Spacer(minLength: 0)
         }
     }
 }
