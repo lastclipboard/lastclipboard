@@ -5,7 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-VERSION="1.1.1"
+VERSION="1.1.2"
 BUILD="1"
 APP="build/LastClipboard.app"
 
