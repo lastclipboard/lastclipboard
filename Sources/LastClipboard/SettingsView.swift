@@ -20,72 +20,131 @@ struct SettingsView: View {
     private let limits = [50, 100, 200, 500, 1000]
 
     var body: some View {
-        Form {
-            Section("General") {
-                LabeledContent("Open LastClipboard") {
-                    ShortcutRecorder(settings: settings, onRecording: onShortcutRecording)
+        VStack(spacing: 0) {
+            header
+            Form {
+                Section("General") {
+                    LabeledContent {
+                        ShortcutRecorder(settings: settings, onRecording: onShortcutRecording)
+                    } label: { rowLabel("Open LastClipboard", "keyboard", .blue) }
+                    Picker(selection: $settings.historyLimit) {
+                        ForEach(limits, id: \.self) { Text("\($0) items").tag($0) }
+                    } label: { rowLabel("Keep", "clock.arrow.circlepath", .purple) }
+                    .onChange(of: settings.historyLimit) { _, _ in store.trim(); store.saveNow() }
+                    Toggle(isOn: Binding(
+                        get: { loginEnabled },
+                        set: { setLogin($0) })) { rowLabel("Open at login", "power", .green) }
+                    if let loginError {
+                        Text(loginError).font(.caption).foregroundStyle(.red)
+                    }
                 }
-                Picker("Keep", selection: $settings.historyLimit) {
-                    ForEach(limits, id: \.self) { Text("\($0) items").tag($0) }
-                }
-                .onChange(of: settings.historyLimit) { _, _ in store.trim(); store.saveNow() }
-                Toggle("Open at login", isOn: Binding(
-                    get: { loginEnabled },
-                    set: { setLogin($0) }))
-                if let loginError {
-                    Text(loginError).font(.caption).foregroundStyle(.red)
-                }
-            }
 
-            Section("Pasting") {
-                Toggle("Paste straight into the app I am using", isOn: $settings.pasteDirectly)
-                if settings.pasteDirectly {
-                    LabeledContent("Accessibility permission") {
-                        if pasteAllowed {
-                            Label("Allowed", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
-                        } else {
-                            Button("Allow…") { Paster.requestPermission() }
+                Section("Pasting") {
+                    Toggle(isOn: $settings.pasteDirectly) {
+                        rowLabel("Paste straight into the app I am using", "arrow.down.doc.fill", .orange)
+                    }
+                    if settings.pasteDirectly {
+                        LabeledContent {
+                            if pasteAllowed {
+                                Label("Allowed", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                            } else {
+                                Button("Allow…") { Paster.requestPermission() }
+                            }
+                        } label: { rowLabel("Accessibility permission", "accessibility", .blue) }
+                        if !pasteAllowed {
+                            Text("Without this permission the item is only copied. Press ⌘V yourself to paste it.")
+                                .font(.caption).foregroundStyle(.secondary)
                         }
                     }
-                    if !pasteAllowed {
-                        Text("Without this permission the item is only copied. Press ⌘V yourself to paste it.")
+                }
+
+                Section("Privacy") {
+                    LabeledContent { accessLabel } label: { rowLabel("Clipboard access", "lock.shield.fill", .green) }
+                    if access == .denied {
+                        Text("macOS is blocking LastClipboard from reading the clipboard. Allow it in System Settings → Privacy & Security.")
                             .font(.caption).foregroundStyle(.secondary)
                     }
-                }
-            }
-
-            Section("Privacy") {
-                LabeledContent("Clipboard access") { accessLabel }
-                if access == .denied {
-                    Text("macOS is blocking LastClipboard from reading the clipboard. Allow it in System Settings → Privacy & Security.")
+                    VStack(alignment: .leading, spacing: 8) {
+                        rowLabel("Never save copies made in these apps", "eye.slash.fill", .gray)
+                        List(settings.ignoredApps, id: \.self, selection: $selectedApp) { id in
+                            Text(Self.appName(for: id))
+                        }
+                        .frame(height: 66)
+                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        HStack(spacing: 4) {
+                            Button { addApp() } label: { Image(systemName: "plus") }
+                            Button { removeApp() } label: { Image(systemName: "minus") }
+                                .disabled(selectedApp == nil)
+                        }
+                    }
+                    LabeledContent {
+                        Button("Clear History…", role: .destructive) { onClear() }
+                            .disabled(store.items.isEmpty)
+                    } label: {
+                        rowLabel(store.items.count == 1 ? "1 item saved" : "\(store.items.count) items saved",
+                                 "tray.full.fill", .red)
+                    }
+                    Text("Passwords copied from password managers are never saved. Your history stays on this Mac and is never sent anywhere.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("Never save copies made in these apps")
-                    List(settings.ignoredApps, id: \.self, selection: $selectedApp) { id in
-                        Text(Self.appName(for: id))
-                    }
-                    .frame(height: 96)
-                    .clipShape(RoundedRectangle(cornerRadius: 6))
-                    HStack(spacing: 4) {
-                        Button { addApp() } label: { Image(systemName: "plus") }
-                        Button { removeApp() } label: { Image(systemName: "minus") }
-                            .disabled(selectedApp == nil)
-                    }
-                }
-                Text("Passwords copied from password managers are never saved. Your history stays on this Mac and is never sent anywhere.")
-                    .font(.caption).foregroundStyle(.secondary)
-                LabeledContent(store.items.count == 1 ? "1 item saved" : "\(store.items.count) items saved") {
-                    Button("Clear History…", role: .destructive) { onClear() }
-                        .disabled(store.items.isEmpty)
-                }
             }
+            .formStyle(.grouped)
+            .scrollContentBackground(.hidden)
+            footer
         }
-        .formStyle(.grouped)
-        .frame(width: 460, height: 680)
+        .frame(width: 480, height: 800)
+        .background(VisualEffect().ignoresSafeArea())
         .onReceive(refresh) { _ in
             pasteAllowed = Paster.isAllowed
             access = ClipboardAccess.current
+        }
+    }
+
+    /// App icon, name and version at the top of the window.
+    private var header: some View {
+        HStack(spacing: 14) {
+            Image(nsImage: NSApp.applicationIconImage)
+                .resizable().frame(width: 56, height: 56)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("LastClipboard").font(.system(size: 20, weight: .semibold))
+                Text("Version \(Self.version) · Everything you copy, ready to paste again.")
+                    .font(.system(size: 12)).foregroundStyle(.secondary)
+            }
+            Spacer()
+        }
+        .padding(.horizontal, 24)
+        .padding(.top, 6)
+        .padding(.bottom, 8)
+    }
+
+    /// Developer credit with links.
+    private var footer: some View {
+        HStack(spacing: 5) {
+            Text("Made by")
+            Link("Amrita Chandra Das", destination: URL(string: "https://amrita.bd")!)
+            Text("·")
+            Link("VideoCutStudio", destination: URL(string: "https://videocutstudio.com")!)
+            Text("·")
+            Link("GitHub", destination: URL(string: "https://github.com/lastclipboard/lastclipboard")!)
+        }
+        .font(.system(size: 11))
+        .foregroundStyle(.secondary)
+        .padding(.top, 6)
+        .padding(.bottom, 12)
+    }
+
+    private static let version =
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+
+    /// A row title with a small coloured icon tile, like System Settings.
+    private func rowLabel(_ title: String, _ symbol: String, _ tint: Color) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: symbol)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 24, height: 24)
+                .background(tint.gradient, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+            Text(title)
         }
     }
 
@@ -149,9 +208,17 @@ struct ShortcutRecorder: View {
     @State private var monitor: Any?
 
     var body: some View {
-        Button(recording ? "Press new shortcut…" : settings.hotKeyLabel) {
-            recording ? stop() : start()
+        Button { recording ? stop() : start() } label: {
+            Text(recording ? "Press new shortcut…" : settings.hotKeyLabel)
+                .font(.system(size: 12, weight: .medium, design: .rounded))
+                .padding(.horizontal, 10)
+                .padding(.vertical, 4)
+                .foregroundStyle(recording ? Color.accentColor : Color.primary)
+                .background((recording ? Color.accentColor.opacity(0.18) : Color.primary.opacity(0.08)),
+                            in: RoundedRectangle(cornerRadius: 7, style: .continuous))
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel(recording ? "Press new shortcut…" : settings.hotKeyLabel)
         .onDisappear { if recording { stop() } }
     }
 
